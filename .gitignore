@@ -1,0 +1,12 @@
+.DS_Store
+_site/
+node_modules/
+# Blender 제작 원본·참고자료·임시 검수 결과는 배포 저장소에 포함하지 않는다.
+/art/
+*.blend
+*.blend[0-9]*
+.env
+.env.*
+!.env.example
+/.codex/
+/.agents/

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko" prefix="og: https://ogp.me/ns#">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#192a24" />
+    <meta name="description" content="초코와 함께 보내는 우리 집의 작은 일상." />
+    <meta name="robots" content="noindex, nofollow, noimageindex" />
+    <title>초코의 일상</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="초코의 일상" />
+    <meta property="og:title" content="초코의 일상" />
+    <meta property="og:description" content="초코와 함께 보내는 우리 집의 작은 일상." />
+    <!-- 배포 시 prepare-pages.py가 실제 Pages 주소로 치환한다. -->
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/src/assets/image/thumbnail.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="4032" />
+    <meta property="og:image:height" content="3024" />
+    <meta property="og:image:alt" content="초코의 일상" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="초코의 일상" />
+    <meta name="twitter:description" content="초코와 함께 보내는 우리 집의 작은 일상." />
+    <meta name="twitter:image" content="__SITE_URL__/src/assets/image/thumbnail.png" />
+    <meta name="twitter:image:alt" content="초코의 일상" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+    </script>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="scene" aria-label="도면을 바탕으로 구현한 3차원 집. 화면을 드래그해 둘러보세요." tabindex="0"></canvas>
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="초코의 집 처음으로"><span class="brand-icon">⌂</span><span>초코의 집<small>A LITTLE PLACE CALLED HOME</small></span></a>
+        <div class="view-switch" role="group" aria-label="보기 방식">
+          <button id="walk-view" class="selected" aria-pressed="true">1인칭 산책</button>
+          <button id="overview" aria-pressed="false">전체 조감도</button>
+        </div>
+        <button id="help-toggle" class="icon-button" aria-label="조작 안내" aria-expanded="false">?</button>
+      </header>
+
+      <div class="location-stack">
+        <aside class="place-card glass">
+          <span class="eyebrow">CHOCO'S HOME / SPACE TOUR</span>
+          <h1 id="place-title">집에 오신 걸 환영해요.</h1>
+          <p id="place-description" hidden>문고리를 눌러, 집 안으로 들어가 보세요.</p>
+          <div class="place-meta"><span id="room-label">현관 앞</span><span id="view-label">EYE LEVEL · 1.62 m</span></div>
+        </aside>
+        <aside class="choco-status glass" aria-label="초코 상태"><span class="pet-avatar" aria-hidden="true">🐾</span><div><strong>초코</strong><span id="choco-status" role="status" aria-live="polite">거실에서 기다리는 중</span></div><button id="follow-choco" aria-pressed="false">따라가기</button></aside>
+      </div>
+
+      <div id="loading" class="loading" role="status"><span class="loading-mark">⌂</span><h2>집에 불을 켜고 있어요</h2><p>잠시 후 현관 앞에서 만나요.</p><span class="loading-line"></span></div>
+      <div id="error" class="error glass" role="alert" hidden><h2>3D 공간을 불러오지 못했어요.</h2><p id="error-message"></p><button id="reload" class="primary">다시 불러오기</button></div>
+
+      <div id="crosshair" aria-hidden="true"></div>
+      <button id="door-action" class="door-action" hidden><span class="key-cap">E</span><span id="door-label">문고리 눌러 열기</span></button>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <span id="petting-feedback" class="petting-feedback glass" hidden aria-hidden="true">쓰담쓰담</span>
+      <div id="petting-hearts" class="petting-hearts" hidden aria-hidden="true"></div>
+      <button id="throw-ball" class="throw-ball primary" hidden>공 던지기 <span class="key-cap">Space</span></button>
+      <output id="render-stats" class="render-stats glass" aria-label="렌더링 성능" hidden>FPS 측정 준비 중</output>
+
+      <aside id="help" class="help glass" hidden>
+        <h2>천천히 둘러보세요</h2>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키로 이동</p>
+        <p>화면 드래그로 시선 돌리기 · <kbd>E</kbd> 현관문 열기/닫기</p>
+        <p>오른쪽 아래 <b>+</b>에서 공간을 선택하면 자동으로 이동해요.</p>
+        <p>조감도: 드래그로 회전 · 휠/두 손가락으로 확대</p>
+        <p>모바일: 왼쪽 원으로 이동 · 오른쪽 화면 드래그로 시선 조절</p>
+        <p><b>+</b> → 초코 명령 / 옷방에서 행동과 옷을 선택해요.</p>
+        <p>공은 화면을 조준한 뒤 던지기 버튼이나 <kbd>Space</kbd>로 던져요. 직접 이동하거나 드래그하면 초코 따라가기가 꺼져요.</p>
+        <p>초코 가까이에서 머리를 누르고 드래그하면 쓰다듬어요. 이동·점프·공놀이 중에는 동작이 끝난 뒤 만져 주세요.</p>
+        <p>머리를 3초 이상 연속으로 쓰다듬으면 갈색 하트가 올라와요. 손을 떼면 하트와 시간이 초기화돼요.</p>
+        <p>초코 명령 탭에서 자율 행동을 켜고 끌 수 있어요. 기본 3초, 지시한 행동을 마친 뒤에는 10초 쉬고 스스로 움직여요.</p>
+        <fieldset class="graphics-settings"><legend>화면 품질</legend>
+          <label for="graphics-quality">화질 모드</label>
+          <select id="graphics-quality"><option value="auto">자동 · 60fps 목표</option><option value="high">고화질</option><option value="balanced">균형</option><option value="performance">성능 우선</option></select>
+          <label class="graphics-check"><input id="postprocessing-enabled" type="checkbox" checked>후처리 켜기</label>
+          <label class="graphics-check"><input id="show-fps" type="checkbox">FPS 표시</label>
+        </fieldset>
+        <button id="help-close">알겠어요</button>
+      </aside>
+
+      <aside class="minimap glass" aria-label="집 평면도" hidden>
+        <div class="map-heading"><span>우리 집 한눈에</span><button id="map-toggle" aria-label="미니맵 접기" aria-expanded="true">−</button></div>
+        <div id="map-content">
+          <svg id="map" viewBox="-25 -28 590 555" role="img" aria-label="컴퓨터방은 왼쪽, 옷방은 오른쪽 위, 안방은 오른쪽 아래에 있는 평면도">
+            <g transform="scale(50)">
+              <path d="M4.76 0H8.32V2.04H9.88V6.16H10.68V9.68H0V6.36H1.36V3.46H2.56V1.86H4.76Z" fill="#f2eee4" stroke="#7c8e80" stroke-width=".07"/>
+              <path d="M0 6.36H2.84V9.68H0Z" fill="#dce6db" stroke="#7c8e80" stroke-width=".05"/>
+              <rect x="7.14" y="2.04" width="2.74" height="2.68" fill="#dce6db"/>
+              <path d="M7.14 2.85V2.04H9.88V4.72H7.14V3.75" fill="none" stroke="#7c8e80" stroke-width=".05"/>
+              <path d="M6.88 6.16H10.68V9.68H6.88Z" fill="#dce6db" stroke="#7c8e80" stroke-width=".05"/>
+              <path d="M2.56 1.86H4.76V4.84H2.56ZM8.2 4.72H9.88V6.16H8.2Z" fill="#cddfe1" stroke="#7c8e80" stroke-width=".05"/>
+              <path d="M1.36 3.46H2.56V4.84H1.36Z" fill="#d9d5cc" stroke="#7c8e80" stroke-width=".05"/>
+              <rect x="4.9" y=".02" width="2.56" height=".64" fill="#ddd9ca"/>
+              <path d="M5.54 .02V.66M6.18 .02V.66M6.82 .02V.66" stroke="#b3b5a6" stroke-width=".025"/>
+              <rect x="4.845" y=".69" width=".65" height="1.86" fill="#ddd9ca"/>
+              <rect x="4.945" y="1.205" width=".45" height=".69" rx=".03" fill="#38433c"/>
+              <rect x="5.9" y=".145" width=".56" height=".43" rx=".04" fill="#98a9a3"/>
+              <g fill="#8f9d7c"><rect x="5.135" y="2.875" width=".43" height=".43" rx=".04"/><rect x="5.135" y="3.775" width=".43" height=".43" rx=".04"/></g>
+              <rect x="4.85" y="2.65" width=".64" height="1.8" rx=".05" fill="#ad8f67"/>
+              <g transform="translate(7.32 0) scale(-1 1)" aria-label="맞은편 벽으로 옮긴 거실 화장실: 입구 가까이부터 변기, 세면대, 샤워부스">
+                <ellipse cx="3.06" cy="4.3" rx=".26" ry=".19" fill="#f5f2e9"/>
+                <rect x="2.64" y="4.09" width=".2" height=".42" rx=".03" fill="#eeeee7"/>
+                <rect x="2.66" y="3.15" width=".56" height=".56" rx=".05" fill="#f9f6ef"/>
+                <rect x="2.64" y="1.94" width="1" height="1" fill="#dee7e1"/>
+                <path d="M2.64 2.94V1.94H3.64V2.94M2.64 2.94H3.08" fill="none" stroke="#849f99" stroke-width=".04"/>
+              </g>
+              <g aria-label="옷방 2단 행거와 마주 보는 스타일러, 옆의 와인냉장고">
+                <rect x="7.27" y="2.12" width="2.36" height=".62" fill="#b9c1b4" fill-opacity=".3" stroke="#909b91" stroke-width=".03"/>
+                <path d="M7.56 2.2V2.65M7.9 2.2V2.65M8.24 2.2V2.65M8.58 2.2V2.65M8.92 2.2V2.65M9.26 2.2V2.65" stroke="#687f80" stroke-width=".13"/>
+                <rect x="8.93" y="4.03" width=".64" height=".62" rx=".03" fill="#8c999d"/>
+                <path d="M8.95 3.995H9.55" stroke="#46575d" stroke-width=".04"/>
+                <rect x="8.38" y="4.19" width=".44" height=".46" rx=".02" fill="#394c54"/>
+                <path d="M8.41 4.17H8.79" stroke="#7c9ba8" stroke-width=".035"/>
+              </g>
+              <rect x=".15" y="6.5" width="1.42" height="2.02" rx=".08" fill="#182d50"/>
+              <rect x=".29" y="6.57" width="1.14" height=".42" rx=".06" fill="#f4efdf"/>
+              <rect x="6.96" y="8.235" width="2.44" height="1.35" rx=".08" fill="#e9e4d5"/>
+              <rect x="7" y="8.325" width=".42" height="1.17" rx=".06" fill="#f4efdf"/>
+              <rect x="7.47" y=".08" width=".74" height=".82" rx=".04" fill="#bac3b8"/>
+              <rect x="2.835" y="6.595" width=".85" height="2.65" rx=".08" fill="#c9bda6"/>
+              <g transform="translate(6.46 9.25) rotate(45)" aria-label="거실을 향해 45도 회전한 에어컨"><rect x="-.235" y="-.25" width=".47" height=".5" rx=".04" fill="#e5e8df" stroke="#9ba99a" stroke-width=".025"/><path d="M-.25 -.17V.17" stroke="#64796c" stroke-width=".035"/></g>
+              <circle cx="5.72" cy="8.84" r=".48" fill="#42664b" fill-opacity=".7"/>
+              <path d="M6.8 7V8.8" stroke="#536157" stroke-width=".13"/>
+            </g>
+            <g class="map-labels"><text x="72" y="465">컴퓨터방</text><text x="420" y="184">옷방</text><text x="440" y="365">안방</text><text x="245" y="367">거실</text><text x="327" y="50">주방</text><text x="104" y="211">현관</text></g>
+            <g id="map-player"><circle r="12" fill="#416650" fill-opacity=".16"/><circle r="5" fill="#365640" stroke="white" stroke-width="2"/><path d="M0 -17L-5 -8H5Z" fill="#365640"/></g>
+            <g id="map-choco" aria-label="초코 위치"><circle r="8" fill="#985d36" stroke="#fff9e9" stroke-width="3"/></g>
+          </svg>
+          <div class="map-caption"><span class="map-dot"></span>현재 위치 <span>발코니 제외</span></div>
+        </div>
+      </aside>
+
+      <div id="joystick" class="joystick" aria-hidden="true"><div id="joystick-knob"></div></div>
+      <div id="movement-status" class="movement-status" hidden><span class="walking-dot"></span><span id="destination-status">이동 중</span><button id="stop-tour">멈추기</button></div>
+
+      <section id="command-panel" class="command-panel glass" aria-label="초코 명령, 옷방 및 공간 이동 메뉴" hidden>
+        <div class="command-heading"><span class="eyebrow">A LITTLE LIFE WITH CHOCO</span><h2>초코와 함께하는 시간</h2><p hidden>초코를 부르거나, 옷을 갈아입혀 주세요.</p></div>
+        <div class="menu-tabs" role="group" aria-label="메뉴 선택"><button data-panel="pet" aria-pressed="true">초코 명령</button><button data-panel="clothes" aria-pressed="false">옷방</button><button data-panel="rooms" aria-pressed="false">공간 이동</button></div>
+        <div id="pet-panel" class="menu-section">
+        <div class="pet-tools" role="group" aria-label="초코 자율 행동"><button id="autonomy-toggle" aria-pressed="true">자율 행동 켜짐</button></div>
+        <div id="pet-commands" class="room-commands">
+          <button data-command="place"><span class="room-icon">☾</span><span>초코야, 자리로 가.<small hidden>컴퓨터방 침대에서 웅크려 자기</small></span></button>
+          <button data-command="sleep"><span class="room-icon">☁</span><span>초코야, 자러가자.<small hidden>안방 침대에서 웅크려 자기</small></span></button>
+          <button data-command="snack"><span class="room-icon">♡</span><span>초코야, 간식 줄까?<small hidden>냉장고 앞에서 앉아 바라보기</small></span></button>
+          <button data-command="come"><span class="room-icon">♧</span><span>초코야, 일로 와.<small hidden>내 곁으로 와서 앉기</small></span></button>
+          <button data-command="ball"><span class="room-icon">◉</span><span>공 던지기<small hidden>공 던지기 · 물어 와 소파에서 쉬기</small></span></button>
+        </div><p class="command-note" hidden>새 명령을 누르면 하던 행동을 멈춰요. 직접 이동하면 따라가기 카메라만 멈추고 초코는 행동을 계속해요.</p></div>
+        <div id="clothes-panel" class="menu-section" hidden><div id="outfit-commands" class="outfit-grid"></div><p class="command-note">선택한 옷은 이 브라우저에 저장돼요.</p></div>
+        <div id="rooms-panel" class="menu-section" hidden><div id="room-commands" class="room-commands">
+          <button data-room="living"><span class="room-icon">▱</span><span>거실<small>소파와 트리가 있는 곳</small></span><span class="room-area">24.07 m²</span></button>
+          <button data-room="kitchen"><span class="room-icon">⊞</span><span>주방 · 식당<small>따뜻한 식탁이 있는 곳</small></span><span class="room-area">13.29 m²</span></button>
+          <button data-room="computer"><span class="room-icon">▣</span><span>컴퓨터방<small>왼쪽 침실</small></span><span class="room-area">9.29 m²</span></button>
+          <button data-room="wardrobe"><span class="room-icon">♧</span><span>옷방<small>오른쪽 위 침실</small></span><span class="room-area">6.78 m²</span></button>
+          <button data-room="master"><span class="room-icon">▤</span><span>안방<small>오른쪽 아래 침실</small></span><span class="room-area">13.36 m²</span></button>
+          <button data-room="entrance"><span class="room-icon">⌂</span><span>현관<small>집으로 들어오는 곳</small></span><span class="room-area">HOME</span></button>
+        </div></div>
+      </section>
+      <footer class="bottom-hint"><span class="key-cap">W A S D</span> 이동 <span class="hint-divider"></span> 드래그하여 둘러보기</footer>
+      <div class="action-dock"><span id="menu-hint">초코와 놀아볼까요?</span><button id="command-toggle" aria-label="초코 메뉴 열기" aria-expanded="false" aria-controls="command-panel">+</button></div>
+    </main>
+    <script type="module">
+      import('./src/main.js').catch((error) => {
+        document.querySelector('#loading').hidden = true;
+        document.querySelector('#error').hidden = false;
+        document.querySelector('#error-message').textContent = '인터넷 연결과 WebGL 2 지원 여부를 확인해 주세요. 로컬에서는 HTTP 서버로 열어 주세요. (' + error.message + ')';
+      });
+      document.querySelector('#reload').addEventListener('click', () => location.reload());
+    </script>
+  </body>
+</html>
