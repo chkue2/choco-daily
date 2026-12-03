@@ -12,7 +12,7 @@ export const OUTFITS = [
 
 export function createOutfitMaterials(baseMaterial) {
   const cache = new Map([[DEFAULT_OUTFIT, baseMaterial]]);
-  return id => {
+  function get(id) {
     if (cache.has(id)) return cache.get(id);
     const outfit = OUTFITS.find(item => item.id === id);
     if (!outfit) return null;
@@ -57,5 +57,14 @@ export function createOutfitMaterials(baseMaterial) {
     }
     const material = baseMaterial.clone(); material.map = map;
     cache.set(id, material); return material;
-  };
+  }
+  function dispose() {
+    for (const [id, material] of cache) {
+      if (id === DEFAULT_OUTFIT) continue;
+      material.map.dispose();
+      material.dispose();
+    }
+    cache.clear();
+  }
+  return { get, dispose };
 }

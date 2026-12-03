@@ -14,8 +14,9 @@ const COMMAND_REST_DELAY = 10;
 const angleDelta = (from,to) => Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const OUTFIT_STORAGE_KEY = 'choco-outfit-photo-v2';
 
-export async function createChoco({scene,camera,world,player,notify,onStatus,onModelProgress}) {
-  const model=await createChocoModel({onProgress:onModelProgress}); scene.add(model.root); model.root.position.set(4.55,0,7.1);
+export async function createChoco({scene,camera,renderer,world,player,notify,onStatus,onModelProgress,onModelStage}) {
+  const model=await createChocoModel({renderer,camera,sunlight:world.sunlight,onProgress:onModelProgress,onStage:onModelStage});
+  model.root.position.set(4.55,0,7.1); scene.add(model.root);
   const nav=createNavigation(world.colliders,()=>world.doorHinge.rotation.y,{radius:.12});
   // 경로는 실제 몸 반경보다 4cm 여유를 두고 계산한다.
   const routeNav=createNavigation(world.colliders,()=>world.doorHinge.rotation.y,{radius:.16});

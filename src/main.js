@@ -41,16 +41,23 @@ const joystick = { x: 0, y: 0, pointer: null };
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const touchDevice = matchMedia('(pointer: coarse)').matches;
-$('#loading p').textContent = '초코의 모델과 동작을 불러오고 있어요.';
-const choco = await createChoco({ scene, camera, world, player, notify,
+const loadingMessage = $('#loading p');
+loadingMessage.textContent = '초코의 모델과 동작을 불러오고 있어요.';
+const choco = await createChoco({ scene, camera, renderer, world, player, notify,
   onStatus: text => { $('#choco-status').textContent = text; },
-  onModelProgress: event => {
+  onModelProgress: (event, fallback) => {
+    const label = fallback ? '기존 초코 모델을 내려받고 있어요.' : '초코 모델을 내려받고 있어요.';
     if (event.lengthComputable && event.total > 0) {
       const percent = Math.min(100, Math.floor(event.loaded / event.total * 100));
-      $('#loading p').textContent = percent < 100 ? `초코 모델을 내려받고 있어요. ${percent}%` : '초코의 털과 동작을 준비하고 있어요.';
+      loadingMessage.textContent = percent < 100 ? `${label} ${percent}%` : '초코의 모델과 동작을 준비하고 있어요.';
     } else {
-      $('#loading p').textContent = `초코 모델을 내려받고 있어요. ${(event.loaded / 1000000).toFixed(1)} MB`;
+      loadingMessage.textContent = `${label} ${(event.loaded / 1000000).toFixed(1)} MB`;
     }
+  },
+  onModelStage: stage => {
+    if (stage === 'fallback') loadingMessage.textContent = '기존 초코 모델로 전환하고 있어요.';
+    else if (stage === 'fur-binary') loadingMessage.textContent = '초코의 털 가닥을 내려받고 있어요.';
+    else loadingMessage.textContent = '초코의 털 가닥과 동작을 준비하고 있어요.';
   },
 });
 const graphics = createGraphics({ renderer, scene, camera, sunlight: world.sunlight,
@@ -419,6 +426,7 @@ window.addEventListener('resize', resize);
 resize(); updatePlace();
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault(); petting.cancel(); running = false; stopTour();
+  choco.model.dispose();
   $('#error').hidden = false;
   $('#error-message').textContent = '그래픽 연결이 중단되었어요. 다른 그래픽 앱을 닫은 뒤 다시 불러와 주세요.';
 });

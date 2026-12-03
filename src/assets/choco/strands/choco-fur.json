@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "layout": "int16 XYZ per point, uint16 radius per point, uint8 joints[4], uint8 weights[4], uint8 linear RGB[3], uint8 region, int16 XYZ morph. Little-endian.",
+  "positionUnitM": 2.5e-05,
+  "radiusUnitM": 1e-07,
+  "joints": [
+    "Root",
+    "PawsSocket",
+    "Pelvis",
+    "HL_Hip",
+    "HL_Thigh",
+    "HL_Shin",
+    "HL_Ankle",
+    "HL_Paw",
+    "HR_Hip",
+    "HR_Thigh",
+    "HR_Shin",
+    "HR_Ankle",
+    "HR_Paw",
+    "Spine",
+    "Chest",
+    "FL_Shoulder",
+    "FL_UpperArm",
+    "FL_Forearm",
+    "FL_Ankle",
+    "FL_Paw",
+    "FR_Shoulder",
+    "FR_UpperArm",
+    "FR_Forearm",
+    "FR_Ankle",
+    "FR_Paw",
+    "Neck",
+    "Head",
+    "Ear.L",
+    "Ear.R",
+    "MouthSocket",
+    "TailBase",
+    "TailMid",
+    "TailTip"
+  ],
+  "regions": [
+    {
+      "name": "Head",
+      "originalStrands": 82500,
+      "balancedStrands": 32000,
+      "rootProjectionP95Mm": 0.15,
+      "rootProjectionMaxMm": 0.15,
+      "maxRootMorphMm": 3.686,
+      "rootRadiusMicronsMedian": 38.26
+    },
+    {
+      "name": "Body",
+      "originalStrands": 112000,
+      "balancedStrands": 28000,
+      "rootProjectionP95Mm": 0.15,
+      "rootProjectionMaxMm": 0.15,
+      "maxRootMorphMm": 11.482,
+      "rootRadiusMicronsMedian": 43.54
+    },
+    {
+      "name": "Tail",
+      "originalStrands": 14000,
+      "balancedStrands": 6500,
+      "rootProjectionP95Mm": 0.15,
+      "rootProjectionMaxMm": 0.15,
+      "maxRootMorphMm": 0.0,
+      "rootRadiusMicronsMedian": 43.52
+    }
+  ],
+  "profiles": {
+    "balanced": {
+      "file": "choco-fur-balanced.bin",
+      "strands": 66500,
+      "points": 9,
+      "stride": 90,
+      "sourcePointIndices": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        9,
+        11,
+        13,
+        14
+      ],
+      "bytes": 5985000,
+      "sha256": "93b7be671c4fea12274f24434b03f2b7a93d04edec5b6510448c7645f58720f5"
+    },
+    "detail": {
+      "file": "choco-fur-detail.bin",
+      "strands": 208500,
+      "points": 15,
+      "stride": 138,
+      "sourcePointIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "bytes": 28773000,
+      "sha256": "d1e00f177820e32e563c25ddd19a0bfe34f8b4c26396fcb7e62adcbbb83c0dd6"
+    }
+  }
+}
