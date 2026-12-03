@@ -4,9 +4,8 @@ import { createOutfitMaterials, DEFAULT_OUTFIT, OUTFITS } from './choco-outfits.
 
 export { DEFAULT_OUTFIT, OUTFITS } from './choco-outfits.js';
 
-const STRAND_MODEL_PATH = './assets/choco/strands/choco-strand-base.glb';
+const COAT_MODEL_PATH = './assets/choco/choco-photoreal-candidate-coat-v2.glb';
 const FALLBACK_MODEL_PATH = './assets/choco/choco-v2.glb';
-const FUR_PROFILE = 'detail';
 const POSES = { stand: 'Idle', sit: 'Sit', curl: 'SleepCurl', side: 'SleepSide', prone: 'Prone', pickup: 'Pickup' };
 // 이 GLB의 제작 메타데이터 값. 보폭은 실측이 아닌 제작상의 가정이다.
 const STRIDES = { Walk: .12, Trot: .18 };
@@ -14,106 +13,37 @@ const PICKUP_ATTACH_TIME = 1.44;
 const JUMP_LIFT = .115;
 const clamp = THREE.MathUtils.clamp;
 
-export async function createChocoModel(options) {
+export async function createChocoModel({ onProgress, onStage } = {}) {
   try {
-    return await loadChocoModel(STRAND_MODEL_PATH, options, true);
+    return await loadChocoModel(COAT_MODEL_PATH, event => onProgress?.(event, false));
   } catch (error) {
-    console.warn(`초코 가닥 모델(${FUR_PROFILE})을 준비하지 못해 기존 모델로 전환합니다.`, error);
-    options.onStage?.('fallback');
-    return loadChocoModel(FALLBACK_MODEL_PATH, options, false);
+    console.warn('초코 coat-v2 모델을 준비하지 못해 기존 모델로 전환합니다.', error);
+    onStage?.('fallback');
+    return loadChocoModel(FALLBACK_MODEL_PATH, event => onProgress?.(event, true));
   }
 }
 
-async function loadChocoModel(path, { renderer, camera, sunlight, onProgress, onStage }, withFur) {
+async function loadChocoModel(path, onProgress) {
   let gltf;
-  let model;
-  let fur;
   let stage = 'glb';
   try {
     const url = new URL(path, import.meta.url).href;
-    gltf = await new GLTFLoader().loadAsync(url, event => onProgress?.(event, !withFur));
+    gltf = await new GLTFLoader().loadAsync(url, onProgress);
     stage = 'rig';
-    model = buildChocoModel(gltf);
-    if (withFur) {
-      stage = 'fur-module';
-      onStage?.(stage);
-      // 모듈 자체를 불러오지 못해도 기존 GLB로 시작할 수 있어야 한다.
-      const { attachChocoFur } = await import('./assets/choco/strands/choco-fur.mjs');
-      const visual = gltf.scene;
-      fur = await attachChocoFur(renderer, visual, {
-        profile: FUR_PROFILE,
-        onStage(nextStage) { stage = nextStage; onStage?.(stage); },
-      });
-      stage = 'fur-gpu';
-      onStage?.(stage);
-      const direction = sunlight.getWorldPosition(new THREE.Vector3())
-        .sub(sunlight.target.getWorldPosition(new THREE.Vector3()));
-      const key = new THREE.Color(1, 1, 1).lerp(sunlight.color, 0.55)
-        .multiplyScalar(sunlight.intensity * 0.45);
-      fur.setLighting({ direction, key });
-      prepareFurShaders(renderer, camera, fur.mesh);
-    } else if (renderer.getContext().isContextLost()) {
-      stage = 'gpu-context';
-      throw new Error('그래픽 연결이 중단되었어요. 다시 불러와 주세요.');
-    }
+    const model = buildChocoModel(gltf);
     const scenes = gltf.scenes;
     const disposeRuntime = model.dispose;
     let disposed = false;
     model.dispose = () => {
       if (disposed) return;
       disposed = true;
-      fur?.dispose();
-      fur = null;
       disposeRuntime();
       disposeScenes(scenes);
     };
-    gltf = null;
     return model;
   } catch (error) {
-    fur?.dispose();
-    model?.dispose();
     if (gltf) disposeScenes(gltf.scenes);
     throw new Error(`[${stage}] ${path} (${error?.message ?? error})`, { cause: error });
-  }
-}
-
-function prepareFurShaders(renderer, camera, mesh) {
-  const parent = mesh.parent;
-  const probe = new THREE.Scene();
-  const linearTarget = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  const savedTarget = renderer.getRenderTarget();
-  const savedAutoClear = renderer.autoClear;
-  const savedDebug = { ...renderer.debug };
-  const instanceCount = mesh.geometry.instanceCount;
-  const gl = renderer.getContext();
-  let shaderError;
-  try {
-    probe.add(mesh);
-    // 가닥을 그리지 않고 프로그램의 첫 사용과 텍스처 업로드를 시작한다.
-    mesh.geometry.instanceCount = 0;
-    renderer.autoClear = false;
-    renderer.debug.checkShaderErrors = true;
-    renderer.debug.onShaderError = (context, program, vertex, fragment) => {
-      const logs = [context.getProgramInfoLog(program), context.getShaderInfoLog(vertex), context.getShaderInfoLog(fragment)];
-      shaderError = logs.filter(Boolean).join('\n') || '털 셰이더를 링크할 수 없어요.';
-    };
-    // 후처리의 선형 타깃과 후처리를 끈 AgX 캔버스는 다른 프로그램을 쓴다.
-    for (const target of [linearTarget, null]) {
-      renderer.setRenderTarget(target);
-      renderer.render(probe, camera);
-      if (shaderError) throw new Error(shaderError);
-      const error = gl.getError();
-      if (error !== gl.NO_ERROR || gl.isContextLost()) {
-        throw new Error(`털 GPU 초기화 오류 (WebGL 0x${error.toString(16)})`);
-      }
-    }
-  } finally {
-    parent.add(mesh);
-    mesh.geometry.instanceCount = instanceCount;
-    Object.assign(renderer.debug, savedDebug);
-    renderer.autoClear = savedAutoClear;
-    renderer.setRenderTarget(savedTarget);
-    linearTarget.dispose();
   }
 }
 

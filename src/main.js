@@ -43,7 +43,7 @@ const pointer = new THREE.Vector2();
 const touchDevice = matchMedia('(pointer: coarse)').matches;
 const loadingMessage = $('#loading p');
 loadingMessage.textContent = '초코의 모델과 동작을 불러오고 있어요.';
-const choco = await createChoco({ scene, camera, renderer, world, player, notify,
+const choco = await createChoco({ scene, camera, world, player, notify,
   onStatus: text => { $('#choco-status').textContent = text; },
   onModelProgress: (event, fallback) => {
     const label = fallback ? '기존 초코 모델을 내려받고 있어요.' : '초코 모델을 내려받고 있어요.';
@@ -56,8 +56,6 @@ const choco = await createChoco({ scene, camera, renderer, world, player, notify
   },
   onModelStage: stage => {
     if (stage === 'fallback') loadingMessage.textContent = '기존 초코 모델로 전환하고 있어요.';
-    else if (stage === 'fur-binary') loadingMessage.textContent = '초코의 털 가닥을 내려받고 있어요.';
-    else loadingMessage.textContent = '초코의 털 가닥과 동작을 준비하고 있어요.';
   },
 });
 const graphics = createGraphics({ renderer, scene, camera, sunlight: world.sunlight,
